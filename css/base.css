@@ -420,3 +420,14 @@ body:has(.sheet-mode) .ms-chip{display:none!important}
 .qx{min-height:calc(100dvh - 120px);display:flex;flex-direction:column} .qx>.qx-pane{flex:0 0 auto} .qx::after{content:"";flex:1}
 @media (max-width:860px){.qx{min-height:calc(100dvh - 200px)}}
 .ex-fold>summary{cursor:pointer;list-style:none;padding:4px 0} .ex-fold>summary::before{content:"▸ ";} .ex-fold[open]>summary::before{content:"▾ ";}
+
+@media (min-width:861px){
+  .sheet-mode>.split{grid-template-columns:1fr!important}
+  .split>.sheet{left:50%;right:auto;width:min(1100px,100vw);transform:translateX(-50%)}
+  .split>.sheet.open{height:40dvh;max-height:40dvh}
+}
+/* 広い画面で問いを下に出すとき：プログラムとメモリ（実行のようす）を左右に並べて、問いと同時に見えるようにする */
+@media (min-width:861px){
+  .sheet-mode>.split>.pv-col:first-child:not(:has(>.canvas)){column-count:2;column-gap:18px}
+  .sheet-mode>.split>.pv-col:first-child:not(:has(>.canvas))>*{break-inside:avoid;margin-top:0!important;margin-bottom:10px}
+}

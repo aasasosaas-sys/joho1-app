@@ -14,7 +14,8 @@ function sheetLayout(host) {
   const split = [...host.querySelectorAll(".split")].filter(x => x.parentElement === host);
   if (split.length !== 1 || split[0].children.length < 2) return null;
   const [L, R] = split[0].children, flow = R.firstElementChild;
-  const mq = matchMedia(NARROW);
+  // 問いは既定で全画面幅「下」のシート（体験を大きく見ながら答える）。設定で「横」を選ぶと広い画面では横並び
+  const mq = matchMedia((get().settings.simLayout || "below") === "side" ? NARROW : "all");
   // 左列にあるミッションも右へ（シートの「ミッション」でまとめて見られるように）
   if (mq.matches) [...L.children].filter(c => c.matches(".mission") || c.querySelector(".mission")).forEach(c => R.appendChild(c));
   const TABS = [["s", "体験"], ["q", "問い"], ["c", "条件"], ["m", "★ミッション"]];

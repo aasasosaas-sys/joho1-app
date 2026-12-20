@@ -7,7 +7,7 @@ export default {
   title: "設定",
   render(el) {
     const s = get().settings;
-    const DEF = { gameMode: true, sfx: true, hud: false, hudPos: "tr" };
+    const DEF = { gameMode: true, sfx: true, hud: false, hudPos: "tr", simLayout: "below" };
     const cur = k => k === "hudItems" ? (s.hudItems ? (s.hudItems.perf === false ? "sim" : s.hudItems.sim === false ? "perf" : "all") : "all") : (s[k] ?? DEF[k]);
     const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, t]) => `<button data-v="${v}" aria-pressed="${String(cur(k)) === String(v)}">${t}</button>`).join("")}</div>`;
     el.innerHTML = `<div class="eyebrow">SETTINGS</div><h1>設定</h1>
@@ -16,6 +16,7 @@ export default {
         <p>文字の大きさ ${seg("fontScale", [[0.9, "小"], [1, "標準"], [1.15, "大"], [1.3, "特大"]])}</p></section>
       <section class="panel"><h3 style="margin-top:0">ゲーム</h3>
         <p>シミュレーションをゲーム画面で始める ${seg("gameMode", [["true", "オン"], ["false", "オフ"]])}</p>
+        <p>シミュレーションの問いの位置 ${seg("simLayout", [["below", "下（体験を大きく表示）"], ["side", "横（広い画面のとき）"]])}</p>
         <p>効果音 ${seg("sfx", [["true", "オン"], ["false", "オフ"]])}</p>
         <p>情報パネル（FPS・フレーム時間・メモリ・パケット数などの計測値を常に表示） ${seg("hud", [["false", "オフ"], ["true", "オン"]])}</p>
         <p>情報パネルの内容 ${seg("hudItems", [["all", "すべて"], ["perf", "性能（FPSなど）だけ"], ["sim", "シミュの計測値だけ"]])}</p>
