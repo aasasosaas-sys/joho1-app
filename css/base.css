@@ -426,8 +426,23 @@ body:has(.sheet-mode) .ms-chip{display:none!important}
   .split>.sheet{left:50%;right:auto;width:min(1100px,100vw);transform:translateX(-50%)}
   .split>.sheet.open{height:40dvh;max-height:40dvh}
 }
-/* 広い画面で問いを下に出すとき：プログラムとメモリ（実行のようす）を左右に並べて、問いと同時に見えるようにする */
+/* 広い画面で問いを下に出すとき：左＝プログラム・操作、右＝実行のようす（sim.js が .pv-2col に分ける） */
+.pv-2col{display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+.pv-2col>.pv-b>:first-child{margin-top:0}
 @media (min-width:861px){
-  .sheet-mode>.split>.pv-col:first-child:not(:has(>.canvas)){column-count:2;column-gap:18px}
-  .sheet-mode>.split>.pv-col:first-child:not(:has(>.canvas))>*{break-inside:avoid;margin-top:0!important;margin-bottom:10px}
+  /* 下のシートを詰める：文字・余白を小さく、選択肢は2列 */
+  .split>.sheet{font-size:15px}
+  .split>.sheet .sh-head{padding:6px 0 6px;margin-bottom:6px}
+  .split>.sheet .sh-head [role=tab]{min-height:36px;font-size:13.5px}
+  .split>.sheet .speak{margin:6px 0} .split>.sheet .speak .bits{width:30px;height:30px}
+  .split>.sheet .bubble{padding:6px 10px;font-size:14.5px}
+  .split>.sheet .panel{padding:10px 14px}
+  .split>.sheet .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .split>.sheet .choice{padding:8px 12px;min-height:44px}
+}
+
+
+/* 広い画面で問いを下に出すとき：図（SVG）がシートの下に隠れないよう、上の空きに収まる高さまで縮める */
+@media (min-width:861px){
+  .sheet-mode>.split>:first-child svg[viewBox]{max-height:calc(60dvh - 250px);width:auto;max-width:100%;margin-inline:auto;display:block}
 }

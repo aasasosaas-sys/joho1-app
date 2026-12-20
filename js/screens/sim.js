@@ -10,12 +10,13 @@ import { reducedMotion } from "../core/stage.js";
 // スマホ（ゲームモード）用：右列（問い・条件・ミッション）を下からのシートにして、体験（ステージ）を見ながら答えられるようにする。
 // 各シミュは .split の左＝ステージ、右＝[学習の流れ, 条件パネル…, ミッション] という形なので、そこにだけ手を入れる。
 const NARROW = "(max-width: 860px)";
-function sheetLayout(host) {
+function sheetLayout(host, meta = {}) {
   const split = [...host.querySelectorAll(".split")].filter(x => x.parentElement === host);
   if (split.length !== 1 || split[0].children.length < 2) return null;
   const [L, R] = split[0].children, flow = R.firstElementChild;
   // 問いは既定で全画面幅「下」のシート（体験を大きく見ながら答える）。設定で「横」を選ぶと広い画面では横並び
-  const mq = matchMedia((get().settings.simLayout || "below") === "side" ? NARROW : "all");
+  // 3D は広い画面では横並びのまま（立体を大きく見せるため）
+  const mq = matchMedia((get().settings.simLayout || "below") === "side" || meta.threeD ? NARROW : "all");
   // 左列にあるミッションも右へ（シートの「ミッション」でまとめて見られるように）
   if (mq.matches) [...L.children].filter(c => c.matches(".mission") || c.querySelector(".mission")).forEach(c => R.appendChild(c));
   const TABS = [["s", "体験"], ["q", "問い"], ["c", "条件"], ["m", "★ミッション"]];
@@ -49,6 +50,17 @@ function sheetLayout(host) {
     sfx("click"); paint();
   });
   R.prepend(head); tag();
+  // 問いを下に出すときは、補足（登場キャラの意味・教育用モデル）は閉じておき、動きの見える部分を優先
+  if (mq.matches) L.querySelectorAll("details.legend, details.model-note").forEach(d => { d.open = false; L.appendChild(d); });
+  // 広い画面のプログラム系：左＝プログラムと再生ボタン、右＝メモリ・表示などの「実行のようす」に分ける
+  if (mq.matches && matchMedia("(min-width: 861px)").matches && L.matches(".pv-col") && !L.querySelector(":scope>.canvas")) {
+    const kids = [...L.children], cut = kids.findIndex((c, i) => i > 0 && c.matches(".panel"));
+    if (cut > 0) {
+      const A = document.createElement("div"), B = document.createElement("div"); A.className = "pv-a"; B.className = "pv-b";
+      kids.slice(0, cut).forEach(c => A.appendChild(c)); kids.slice(cut).forEach(c => B.appendChild(c));
+      L.append(A, B); L.classList.add("pv-2col");
+    }
+  }
   // 新しい問いが出たら：見えていればそこまでスクロール、見えていなければ印をつける
   let lastM = has("m");
   const mo = new MutationObserver(ms => {
@@ -91,7 +103,7 @@ export default {
 
     function mountSim(host) {
       inst = mod.mount(host, {});
-      if (game) sheet = sheetLayout(host);
+      if (game) sheet = sheetLayout(host, meta);
       // ミッションが出現したら「★ ミッション」ボタン（長いページでも見つけやすく）
       chip = document.createElement("button"); chip.className = "btn ms-chip"; chip.textContent = "★ ミッション"; chip.hidden = true;
       chip.onclick = () => { const m = [...host.querySelectorAll(".mission")].find(x => x.offsetParent); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
