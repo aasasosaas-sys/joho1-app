@@ -32,7 +32,9 @@ async function index() {
   const nodes = NODES.filter(n => n.def || n.title).map(n => ({ n, t: norm(n.title), a: (n.aliases || []).map(norm), d: norm([n.def, ...(n.facts || []), ...(n.contrast || []), ...(n.misconceptions || [])].join(" ")) }));
   const sims = Object.entries(SIM_META).map(([id, m]) => ({ id, m, s: norm(m.title + " " + (m.summary || "")), k: (m.knowledge || []).map(canon) }));
   const ques = qs.map(q => ({ q, s: norm(q.stem + " " + (q.choices || []).join(" ") + " " + q.explain) }));
-  return (IDX = { nodes, sims, ques, qs });
+  const lessons = await import("../../data/lessons/index.js").then(m => m.allLessons()).catch(() => []);
+  const lessonsOf = kid => lessons.filter(L => L.k.some(k => canon(k) === kid));
+  return (IDX = { nodes, sims, ques, qs, lessonsOf });
 }
 
 function search(I, raw) {
@@ -80,6 +82,7 @@ export default {
         return `<section class="sr-kn"><h3>${hl(n.title, r.words)}</h3>
           <div class="def">${hl(n.def || "", r.words)}</div>
           ${i < 3 ? li("ポイント", n.facts) + li("まちがえやすい点", [...(n.contrast || []), ...(n.misconceptions || [])]) : ""}
+          ${(ls => ls.length ? `<div class="sr-sub">解説スライド</div><div class="sr-chips">${ls.slice(0, 3).map(L => `<a class="btn sm" href="#/lesson/${encodeURIComponent(L.id)}">▶ 解説スライドを見る：${esc(L.title)}</a>`).join("")}</div>` : "")(I.lessonsOf(n.id))}
           ${sm.length ? `<div class="sr-sub">体験で確かめる</div><div class="sr-chips">${sm.map(s => `<a class="btn sm ghost" href="#/sim/${s.id}">${esc(s.m.title)}</a>`).join("")}</div>` : ""}
           <div class="sr-sub">関連する問題（${qs.length}問）</div>
           ${qs.slice(0, i < 3 ? 3 : 1).map(q => `<a class="sr-q" href="#/practice/ids/${q.id}">${esc(cut(q.stem, 70))}<br><small>この1問を解く →</small></a>`).join("") || '<p class="muted" style="margin:4px 0">まだありません。</p>'}

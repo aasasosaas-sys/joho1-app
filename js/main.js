@@ -7,6 +7,7 @@ export const NAV = [
   { grp: "学ぶ" },
   { r: "home", t: "ホーム", ic: "⌂" },
   { r: "today", t: "今日の学習", ic: "☀" },
+  { r: "course", t: "コース（解説スライド）", ic: "▶" },
   { r: "search", t: "検索", ic: "⌕" },
   { r: "explore", t: "体験型学習エリア", ic: "✦" },
   { r: "lab3d", t: "3Dシミュレーション", ic: "◈" },
@@ -38,6 +39,7 @@ function tabsHTML(cur) {
 
 let current = null;
 async function route() {
+  window.__prevHash = window.__curHash || ""; window.__curHash = location.hash;
   const [r0, ...rest] = (location.hash.replace(/^#\/?/, "") || "home").split("/");
   const r = r0 || "home", arg = rest.map(decodeURIComponent).join("/");
   document.getElementById("nav").innerHTML = navHTML(r);

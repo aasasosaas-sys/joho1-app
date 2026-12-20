@@ -54,6 +54,15 @@ export function merge(L, R) {
     o.game = g;
   } else o.game = gl || gr;
   o.settings = L.settings; o.resume = L.resume || R.resume; o.searchHist = L.searchHist || R.searchHist;
+  // レッスン（解説スライド）の記録は和をとる（同じレッスンは新しい方）。コースは新しく作った方＋済の和。
+  const newer = (a, b) => !a ? b : !b ? a : (a.t || 0) >= (b.t || 0) ? a : b;
+  o.lessonLog = {}; new Set([...Object.keys(L.lessonLog || {}), ...Object.keys(R.lessonLog || {})]).forEach(id => { o.lessonLog[id] = newer((L.lessonLog || {})[id], (R.lessonLog || {})[id]); });
+  if (L.course || R.course) {
+    const c = Object.assign({}, (L.course && R.course) ? ((L.course.created || 0) >= (R.course.created || 0) ? L.course : R.course) : (L.course || R.course));
+    c.done = {}; [L.course, R.course].forEach(x => Object.entries((x && x.done) || {}).forEach(([id, d]) => { c.done[id] = newer(c.done[id], d); }));
+    o.course = c;
+  }
+  o.lessonPos = Object.assign({}, R.lessonPos, L.lessonPos);
   const sl = L.streak || {}, sr = R.streak || {}; o.streak = (sl.last || "") >= (sr.last || "") ? sl : sr;
   return o;
 }

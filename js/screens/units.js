@@ -61,6 +61,7 @@ async function node(el, id, K) {
   const pre = K.edges.filter(e => e.to === id).map(e => K.byId.get(e.from));
   const nxt = K.edges.filter(e => e.from === id).map(e => K.byId.get(e.to));
   const sims = await simsFor(n);
+  const lessons = await import("../core/course.js").then(m => m.lessonsForK(id)).catch(() => []);
   const link = x => `<a href="#/units/${encodeURIComponent(x.id)}">${esc(title(x))}</a> <span class="tag m-${mcls(stats(x.id))}">${pct(stats(x.id).mastery)}</span>`;
   const freq = n.freq ? (typeof n.freq === "object" ? Object.entries(n.freq).filter(([, v]) => v).map(([k, v]) => `${esc(k)}: ${esc(v)}`).join("、") : esc(n.freq)) : "";
   const pats = arr(n.q_patterns).map(p => PATTERNS[p] || p).filter(Boolean);
@@ -80,6 +81,7 @@ async function node(el, id, K) {
     </div><div>
       <section class="panel"><div class="eyebrow">学ぶ・解く</div>
         <div class="list">
+          ${lessons.slice(0, 3).map(L => `<a href="#/lesson/${encodeURIComponent(L.id)}"><span class="grow"><b>解説スライドを見る</b>：${esc(L.title)}</span><span class="tag info">▶ 約${L.minutes}分</span></a>`).join("")}
           ${sims.map(s => `<a href="#/sim/${esc(s.id)}"><span class="grow">体験：${esc(s.title)}</span><span class="tag info">体験</span></a>`).join("")}
           <a href="#/practice/k/${encodeURIComponent(id)}"><span class="grow">この知識の問題を解く</span><span class="tag">${qs.length}問</span></a>
           ${kind(n) === "k" && n.def ? `<a href="#/cards/k/${encodeURIComponent(id)}"><span class="grow">暗記カード</span><span class="tag">2枚</span></a>` : ""}

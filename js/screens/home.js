@@ -10,7 +10,7 @@ export default {
     const S = get(), A = S.attempts, h = new Date().getHours();
     const ok = A.filter(a => a.ok).length, sims = Object.keys(S.sims).length;
     const st = S.streak.last ? S.streak.days : 0;
-    el.innerHTML = `<div class="eyebrow">HOME</div><h1>${h < 5 ? "夜ふかし中" : h < 11 ? "おはよう" : h < 18 ? "こんにちは" : "こんばんは"}。今日も1つ、仕組みを動かして理解しよう。</h1><div id="hello"></div>
+    el.innerHTML = `<div class="eyebrow">HOME</div><h1>${h < 5 ? "夜ふかし中" : h < 11 ? "おはよう" : h < 18 ? "こんにちは" : "こんばんは"}。今日も1つ、仕組みを動かして理解しよう。</h1><div id="hello"></div><div id="courseCard"></div>
       <div class="kpi"><div><b>${A.length}</b><span>解いた問題</span></div><div><b>${A.length ? Math.round(ok / A.length * 100) + "%" : "—"}</b><span>正答率</span></div>
         <div><b>${sims}</b><span>体験したシミュ</span></div><div><b>${st}</b><span>連続日数</span></div></div>
       <section class="panel" style="margin-top:12px"><div class="eyebrow">研究ランク（予測・説明・ミッションでポイント）</div>${rankBadge()}</section>
@@ -24,8 +24,23 @@ export default {
           <a href="#/dash"><span class="grow"><b>習熟度ダッシュボード</b><br><span class="muted" style="font-size:13px">知識・能力ごとの状態</span></span>›</a>
         </div></section></div>`;
     speak(el.querySelector("#hello"), "guide", A.length ? "苦手は「間違えた理由」から直すと早い。今日のメニューは記録から自動で組んであるよ。" : "はじめまして、案内役のナビです。まずは<b>体験型学習エリア</b>で1つ動かしてみよう。そのあと問題を解くと、習熟度の測定が始まるよ。", "happy");
+    courseCard(el.querySelector("#courseCard"));
     const T = await buildToday();
     const items = [...T.review.map(r => ["復習", r]), ...T.weak.map(r => ["苦手", r]), ...T.fresh.map(r => ["未学習", r])].slice(0, 5);
     el.querySelector("#todo").innerHTML = items.length ? `<div class="list">${items.map(([t, r]) => `<a href="#/practice/k/${r.n.id}"><span class="tag ${t === "苦手" ? "warm" : t === "復習" ? "info" : ""}">${t}</span><span class="grow">${r.n.title || r.n.term}</span>›</a>`).join("")}</div>` : `<p class="muted">知識データを準備中です。</p>`;
   },
 };
+
+// 目標点コース：無ければ「作る」、あれば「次のレッスン」
+async function courseCard(box) {
+  try {
+    const [{ ensureCSS }, C, { allLessons }] = await Promise.all([import("../ui/slides.js"), import("../core/course.js"), import("../../data/lessons/index.js")]);
+    await ensureCSS();
+    const lessons = await allLessons(); if (!lessons.length || !box.isConnected) return;
+    const by = new Map(lessons.map(L => [L.id, L])), c = C.course();
+    const e = s => String(s ?? "").replace(/[&<>"]/g, x => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[x]));
+    if (!c) { box.innerHTML = `<a class="home-course" href="#/course"><span class="pl" aria-hidden="true">▶</span><span class="tx"><b>目標点からコースを作る</b><small>0からでもOK。解説スライド（アニメ図解）→確認問題の順に進めるコースを自動で作ります</small></span></a>`; return; }
+    const P = C.progress(c, by), nx = C.nextId(c, by), NL = nx && by.get(nx);
+    box.innerHTML = `<a class="home-course" href="${NL ? "#/lesson/" + encodeURIComponent(nx) : "#/course"}"><span class="pl" aria-hidden="true">${NL ? "▶" : "✓"}</span><span class="tx"><small>コース（目標${c.target}点）${P.done}/${P.n} 済</small><b>${NL ? "次のレッスン：" + e(NL.title) : "コースのレッスンを全部見ました"}</b><span class="meter"><i style="width:${P.n ? P.done / P.n * 100 : 0}%"></i></span></span></a>`;
+  } catch (err) { console.warn("course card", err); }
+}
