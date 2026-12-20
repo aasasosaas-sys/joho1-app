@@ -16,6 +16,7 @@ export const NAV = [
   { r: "weak", t: "苦手克服", ic: "⚑" },
   { r: "cards", t: "暗記カード", ic: "▤" },
   { r: "diag", t: "思考診断", ic: "⚕" },
+  { r: "daimon", t: "大問別対策", ic: "▦" },
   { r: "mock", t: "模試モード", ic: "⏱" },
   { grp: "ふり返る" },
   { r: "records", t: "学習記録", ic: "☷" },
@@ -73,5 +74,14 @@ export function toast(msg, ms = 2200) {
   // 手が空いたときに重いデータを先読み（画面を切り替えたときにすぐ出る）
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
   idle(() => { import("../data/knowledge.js").catch(() => {}); import("../data/sim_meta.js").catch(() => {}); idle(() => import("../data/questions/index.js").then(m => m.allQuestions()).catch(() => {})); });
-  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    const had = !!navigator.serviceWorker.controller, t0 = Date.now();
+    navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
+    // 新しい版が入ったら：開いた直後なら自動で再読み込み、使用中なら案内だけ出す
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!had) return;
+      if (Date.now() - t0 < 6000) location.reload();
+      else { const t = document.createElement("button"); t.className = "toast"; t.style.cursor = "pointer"; t.textContent = "新しい版があります。タップで更新"; t.onclick = () => location.reload(); document.body.appendChild(t); }
+    });
+  }
 })();

@@ -108,6 +108,7 @@ export class PCScene {
     this.wrap = document.createElement("div"); this.wrap.className = "pc3d-wrap"; this.wrap.style.cssText = "position:relative;width:100%;touch-action:none";
     host.appendChild(this.wrap);
     this.seg = this.q === "low" ? 1 : 2; this.actors = [];
+    this.narrow = (host.clientWidth || innerWidth) < 560; // スマホ：名前を短くし、重なるものは隠す
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1.6, 0.1, 200);
     this.build();
@@ -174,7 +175,7 @@ export class PCScene {
     const board = this.partGroup("board", [0, -0.08, 0], [0, 0, 0]);
     board.add(this.box(10.4, 0.16, 7.2, 0x3f8f5a, { r: 0.85 }));
     for (const [x, z] of [[-4.9, -3.3], [4.9, -3.3], [-4.9, 3.3], [4.9, 3.3]]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.17, 12), this.mat(0xc9b26a, { m: 0.6, r: 0.4 })); h.position.set(x, 0.01, z); board.add(h); }
-    const bl = this.label("マザーボード（部品をつなぐ基板）", { size: 0.26 }); bl.position.set(3.0, 0.35, 3.3); board.add(bl);
+    const bl = this.label(this.narrow ? "マザーボード" : "マザーボード（部品をつなぐ基板）", { size: 0.26 }); bl.position.set(3.0, 0.35, 3.3); board.add(bl);
     // CPU
     const cpu = this.partGroup("cpu", [-1.0, 0, -0.8], [0, 2.6, 0]);
     cpu.add(this.put(this.box(1.9, 0.12, 1.9, 0x3b3b44), 0, 0.06, 0));
@@ -235,7 +236,7 @@ export class PCScene {
       const m = new THREE.Mesh(new THREE.TubeGeometry(cp, 24 * P.length, k === "cpu-hdd" || k === "gpu-mon" ? 0.07 : 0.05, 6, false), new THREE.MeshStandardMaterial({ color: k === "cpu-hdd" || k === "gpu-mon" ? 0x5c4b51 : 0xe9c46a, metalness: 0.2, roughness: 0.5, emissive: 0x000000 }));
       this.busG.add(m); this.busMeshes[k] = m;
     }
-    const busL = this.label("バス（データの通り道）", { size: 0.24 }); busL.position.set(0.2, 0.35, -0.8); this.busG.add(busL);
+    const busL = this.label(this.narrow ? "バス" : "バス（データの通り道）", { size: 0.24 }); busL.position.set(0.2, 0.35, -0.8); this.busG.add(busL);
     // CPU 内部（拡大模型）。「CPUの中」で表示
     this.die = new THREE.Group(); this.die.position.set(-1.0, 3.2, -0.8); this.die.visible = false; S.add(this.die);
     this.die.add(this.box(4.8, 0.12, 2.7, 0x3d405b, { m: 0.1 }));
@@ -255,7 +256,8 @@ export class PCScene {
     this.labels = new THREE.Group(); S.add(this.labels);
     this.partLabels = {};
     const PL = { cpu: ["CPU（中央処理装置）", [0, 1.3, 0]], ram: ["メモリ（RAM・主記憶）", [0, 2.05, -1.6]], ssd: ["SSD（補助記憶）", [0, 0.45, 0.9]], hdd: ["HDD（補助記憶）", [0, 1.0, 1.4]], gpu: ["GPU（画像処理装置）", [0, 1.85, 0.4]], psu: ["電源ユニット", [0, 1.4, 0]], mon: ["ディスプレイ（出力装置）", [0, 4.0, 0]] };
-    for (const k in PL) { const l = this.label(PL[k][0], { size: 0.22 }); l.position.set(...PL[k][1]); this.parts[k].add(l); this.partLabels[k] = l; }
+    const SHORT = { cpu: "CPU", ram: "メモリ", ssd: "SSD", hdd: "HDD", gpu: "GPU", psu: "電源", mon: "ディスプレイ" };
+    for (const k in PL) { const l = this.label(this.narrow ? SHORT[k] : PL[k][0], { size: 0.22 }); l.userData.pri = 2; l.position.set(...PL[k][1]); this.parts[k].add(l); this.partLabels[k] = l; }
     // 補助記憶の中身表示板（起動ドライブの上に載せる）
     this.diskPlate = new THREE.Group(); this.storeChar = this.peg("ssd", 0.9);
     this.setCPU(3.0, 4); this.setBoot("ssd"); this.setRAM([], 8); this.setDisk([]); this.monitor(null);
@@ -331,7 +333,7 @@ export class PCScene {
     this.monT.needsUpdate = true; this.dirty = true;
   }
   highlight(keys) {
-    const set = new Set(keys || []);
+    const set = new Set(keys || []); this.focusKeys = set;
     for (const k in this.parts) this.parts[k].traverse(o => { if (o.isMesh && o.material && o.material.emissive && !o.userData.actor && !o.userData.cellLabel && o.parent !== this.ramPlate && o.parent !== this.diskPlate) { const mats = Array.isArray(o.material) ? o.material : [o.material]; mats.forEach(m => { if (m.emissive) { m.emissive.set(set.has(k) ? 0x2bb3a3 : 0x000000); m.emissiveIntensity = set.has(k) ? 0.28 : 0; } }); } });
     for (const k in this.dieParts) { const m = this.dieParts[k].material; m.emissive.set(set.has("die-" + k) ? 0xffffff : 0); m.emissiveIntensity = set.has("die-" + k) ? 0.35 : 0; }
     for (const k in this.busMeshes) this.busMeshes[k].material.emissive.set(set.has("bus") || set.has("bus-" + k) ? 0xffcc33 : 0);
@@ -372,7 +374,7 @@ export class PCScene {
     const pts = o.pts || routePts(route), walk = flying ? null : routeFeet(route);
     const cube = new THREE.Mesh(roundedBoxGeo(0.24, 0.24, 0.24, 0.05, 1), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.3, roughness: 0.6 }));
     cube.castShadow = true; this.scene.add(cube);
-    const lab = o.label ? this.label(o.label, { size: 0.2 }) : null; if (lab) this.scene.add(lab);
+    const lab = o.label ? this.label(o.label, { size: 0.2 }) : null; if (lab) { lab.userData.pri = 1; this.scene.add(lab); }
     let w = null;
     if (!flying) { w = this.peg("bus", 0.7, { prop: "cart" }); w.position.set(...walk[0]); this.scene.add(w); w.userData.walking = true; }
     const keys = this.edgesOf(route); this.highlightBus(keys, true);
@@ -447,8 +449,31 @@ export class PCScene {
     if (this.controls) this.controls.update();
     if (!this.dirty) return;
     this.dirty = false;
-    const t0 = performance.now(); this.renderer.render(this.scene, this.camera);
+    const hide = this.declutter();
+    this.renderer.render(this.scene, this.camera);
+    for (const o of hide) o.visible = true;
     this.autoTune(now);
+  }
+  /** 名前ラベルの重なりを画面上で判定し、優先度の低いものをこのフレームだけ隠す（動いている荷物＞選んだ部品＞部品名＞その他） */
+  declutter() {
+    const W = this.lastW, H = this.lastH, out = []; if (!W || !this.labelsOn) return out;
+    this.scene.updateMatrixWorld(); this.camera.updateMatrixWorld();
+    const k = H / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), v = this._dv || (this._dv = new THREE.Vector3()), sc = this._ds || (this._ds = new THREE.Vector3());
+    const focus = new Set(); if (this.focusKeys) for (const key of this.focusKeys) this.partLabels[key] && focus.add(this.partLabels[key]);
+    const items = [];
+    this.scene.traverseVisible(o => { if (!o.userData.isLabel) return;
+      v.setFromMatrixPosition(o.matrixWorld).project(this.camera); if (v.z > 1) return;
+      o.getWorldScale(sc); const w = sc.x * k, h = sc.y * k, x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
+      items.push({ o, r: [x - w / 2, y - h / 2, x + w / 2, y + h / 2], p: o.userData.pri === 1 ? 0 : focus.has(o) ? 1 : o.userData.pri === 2 ? 2 : 3 }); });
+    if (items.length < 2) return out;
+    items.sort((a, b) => a.p - b.p);
+    const kept = [], pad = this.narrow ? 3 : 2;
+    for (const it of items) {
+      const [a, b, c, d] = it.r;
+      if (kept.some(q => a < q[2] + pad && c > q[0] - pad && b < q[3] + pad && d > q[1] - pad)) { it.o.visible = false; out.push(it.o); }
+      else kept.push(it.r);
+    }
+    return out;
   }
   autoTune(now) { // 自動のとき、最初の約2秒のフレーム間隔を見て品質を下げる
     if (this.pref !== "auto" || this.autoChecked) return;

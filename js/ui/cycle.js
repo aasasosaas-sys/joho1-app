@@ -46,7 +46,13 @@ export function ask(host, o) {
   });
 }
 
-export function note(host, html) { const d = document.createElement("div"); d.className = "model-note"; d.innerHTML = html; host.appendChild(d); return d; }
+// 教育用モデルの注記。必ず表示するが、狭い画面では見出しだけにして（タップで開く）本文を読みやすくする。
+export const wide = () => !window.matchMedia || matchMedia("(min-width: 861px)").matches;
+export function note(host, html) {
+  const box = document.createElement("details"); box.className = "model-note"; box.open = wide();
+  box.innerHTML = `<summary>教育用モデル（実物との違い）</summary>`;
+  const d = document.createElement("div"); d.innerHTML = html; box.appendChild(d); host.appendChild(box); return d;
+}
 export function guide(host, html, mood) { return speak(host, "guide", html, mood); }
 
 /** 予測の答え合わせ（観察のあとに呼ぶ） */

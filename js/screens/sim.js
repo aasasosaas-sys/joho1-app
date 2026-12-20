@@ -7,6 +7,73 @@ import { sfx } from "../core/sfx.js";
 import { clearStats, setXp, applyHud } from "../core/hud.js";
 import { reducedMotion } from "../core/stage.js";
 
+// スマホ（ゲームモード）用：右列（問い・条件・ミッション）を下からのシートにして、体験（ステージ）を見ながら答えられるようにする。
+// 各シミュは .split の左＝ステージ、右＝[学習の流れ, 条件パネル…, ミッション] という形なので、そこにだけ手を入れる。
+const NARROW = "(max-width: 860px)";
+function sheetLayout(host) {
+  const split = [...host.querySelectorAll(".split")].filter(x => x.parentElement === host);
+  if (split.length !== 1 || split[0].children.length < 2) return null;
+  const [L, R] = split[0].children, flow = R.firstElementChild;
+  const mq = matchMedia(NARROW);
+  // 左列にあるミッションも右へ（シートの「ミッション」でまとめて見られるように）
+  if (mq.matches) [...L.children].filter(c => c.matches(".mission") || c.querySelector(".mission")).forEach(c => R.appendChild(c));
+  const TABS = [["s", "体験"], ["q", "問い"], ["c", "条件"], ["m", "★ミッション"]];
+  const head = document.createElement("div"); head.className = "sh-head"; head.setAttribute("role", "tablist"); head.setAttribute("aria-label", "表示の切り替え");
+  head.innerHTML = TABS.map(([k, t]) => `<button type="button" role="tab" data-t="${k}">${t}<i class="sh-dot" aria-hidden="true"></i></button>`).join("")
+    + `<button type="button" class="sh-size" aria-label="シートを大きく/小さく">⤢</button>`;
+  let tab = "q", open = true, tall = false;
+  const cat = c => c === head ? "" : c === flow ? "q" : (c.matches(".mission") || c.querySelector(".mission")) ? "m" : "c";
+  const tag = () => [...R.children].forEach(c => { const k = cat(c); if (k) c.dataset.sh = k; });
+  const has = k => [...R.children].some(c => c.dataset.sh === k && !c.hidden && (k !== "q" || c.childElementCount));
+  const badge = (k, on) => { const b = head.querySelector(`[data-t="${k}"]`); b && b.classList.toggle("new", on); };
+  function paint() {
+    const on = mq.matches; host.classList.toggle("sheet-mode", on);
+    R.classList.toggle("sheet", on); R.classList.toggle("open", on && open); R.classList.toggle("tall", on && open && tall);
+    R.dataset.tab = tab;
+    head.hidden = !on;
+    head.querySelectorAll("[role=tab]").forEach(b => {
+      const k = b.dataset.t, sel = open ? k === tab : k === "s";
+      b.setAttribute("aria-selected", sel); b.hidden = (k === "c" || k === "m") && !has(k);
+      if (sel && k !== "s") badge(k, false);
+    });
+    host.style.paddingBottom = on ? (open ? (tall ? "88dvh" : "48dvh") : "64px") : "";
+  }
+  head.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.classList.contains("sh-size")) { if (!open) open = true; tall = !tall; paint(); return; }
+    const k = b.dataset.t;
+    if (k === "s") open = false;
+    else if (open && tab === k) open = false;
+    else { tab = k; open = true; R.scrollTop = 0; }
+    sfx("click"); paint();
+  });
+  R.prepend(head); tag();
+  // 新しい問いが出たら：見えていればそこまでスクロール、見えていなければ印をつける
+  let lastM = has("m");
+  const mo = new MutationObserver(ms => {
+    tag();
+    const newQ = ms.some(m => m.target === flow && m.addedNodes.length);
+    if (newQ) {
+      if (open && tab === "q") { const last = flow.lastElementChild; last && requestAnimationFrame(() => { R.scrollTop = Math.max(0, last.offsetTop - head.offsetHeight - 8); }); }
+      else badge("q", true);
+    }
+    const m = has("m"); if (m && !lastM && !(open && tab === "m")) badge("m", true); lastM = m;
+    paint();
+  });
+  mo.observe(R, { childList: true, subtree: false });
+  mo.observe(flow || R, { childList: true });
+  R.querySelectorAll(":scope > [data-sh]").forEach(c => mo.observe(c, { attributes: true, attributeFilter: ["hidden"] }));
+  let sig = "";
+  const iv = setInterval(() => {
+    const m = has("m"), s = m + "," + has("c");
+    if (m && !lastM && !(open && tab === "m")) badge("m", true);
+    lastM = m; if (s !== sig) { sig = s; paint(); }
+  }, 800);
+  mq.addEventListener("change", paint);
+  paint();
+  return { destroy() { mo.disconnect(); clearInterval(iv); mq.removeEventListener("change", paint); }, active: () => mq.matches };
+}
+
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 export default {
@@ -19,22 +86,23 @@ export default {
     document.title = meta.title + " | 情報Ⅰラボ";
     clearStats();
     const game = setting("gameMode") !== false;
-    let inst = null, iv = 0, chip = null, unsub = null, keyH = null;
+    let inst = null, iv = 0, chip = null, unsub = null, keyH = null, sheet = null;
 
     function mountSim(host) {
       inst = mod.mount(host, {});
+      if (game) sheet = sheetLayout(host);
       // ミッションが出現したら「★ ミッション」ボタン（長いページでも見つけやすく）
       chip = document.createElement("button"); chip.className = "btn ms-chip"; chip.textContent = "★ ミッション"; chip.hidden = true;
       chip.onclick = () => { const m = [...host.querySelectorAll(".mission")].find(x => x.offsetParent); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
       document.body.appendChild(chip);
       iv = setInterval(() => {
         const m = [...host.querySelectorAll(".mission")].find(x => x.offsetParent);
-        if (!m) { chip.hidden = true; return; }
+        if (!m || (sheet && sheet.active())) { chip.hidden = true; return; }
         const r = m.getBoundingClientRect(); chip.hidden = r.top < innerHeight && r.bottom > 0;
       }, 700);
     }
     const cleanup = () => {
-      clearInterval(iv); chip && chip.remove(); unsub && unsub(); keyH && removeEventListener("keydown", keyH);
+      clearInterval(iv); chip && chip.remove(); sheet && sheet.destroy(); unsub && unsub(); keyH && removeEventListener("keydown", keyH);
       try { inst && inst.destroy && inst.destroy(); } catch {}
       document.body.classList.remove("gamemode"); setXp(null); clearStats();
       document.querySelectorAll(".g-overlay").forEach(x => x.remove());

@@ -97,8 +97,9 @@ export function speak(host, kind, html, mood = "normal") {
 }
 /** 凡例: 画面に出ているキャラが何を表すか */
 export function legend(kinds) {
-  const d = document.createElement("div"); d.className = "legend";
-  d.innerHTML = `<b>登場キャラの意味</b>`;
+  // 狭い画面では見出しだけ（タップで開く）
+  const d = document.createElement("details"); d.className = "legend"; d.open = !window.matchMedia || matchMedia("(min-width: 861px)").matches;
+  d.innerHTML = `<summary><b>登場キャラの意味</b></summary>`;
   kinds.forEach(k => { const row = document.createElement("div"); row.className = "lg"; row.appendChild(char(k, { size: 28 })); const s = document.createElement("span"); s.innerHTML = `<b>${ROLES[k].name}</b> … ${ROLES[k].means}`; row.appendChild(s); d.appendChild(row); });
   return d;
 }

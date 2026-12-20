@@ -43,13 +43,15 @@ export function createStage(host, opt = {}) {
   const bar = document.createElement("div");
   bar.className = "stagebar";
   bar.innerHTML = `
+    <div class="sbbtns" role="group" aria-label="再生の操作">
     <button class="sb" data-a="restart" title="最初から" aria-label="最初から">⏮</button>
     <button class="sb" data-a="back" title="1つ戻る" aria-label="1つ戻る">◀</button>
     <button class="sb main" data-a="play" title="再生/一時停止" aria-label="再生">▶</button>
-    <button class="sb" data-a="step" title="コマ送り" aria-label="コマ送り">▶|</button>
-    <label class="sbspeed">速さ <select data-a="speed" aria-label="速さ">${[0.25, 0.5, 1, 1.5, 2, 3].map(v => `<option value="${v}" ${v == st.speed ? "selected" : ""}>${v}×</option>`).join("")}</select></label>
-    <label class="sbloop"><input type="checkbox" data-a="loop" ${st.loop ? "checked" : ""}> 繰り返し</label>
-    <span class="sbinfo" aria-live="polite"></span>`;
+    <button class="sb" data-a="step" title="コマ送り" aria-label="コマ送り">▶|</button></div>
+    <span class="sbinfo" aria-live="polite"></span>
+    <div class="sbopts">
+    <label class="sbspeed"><span class="sbt">速さ</span><select data-a="speed" aria-label="速さ">${[0.25, 0.5, 1, 1.5, 2, 3].map(v => `<option value="${v}" ${v == st.speed ? "selected" : ""}>${v}×</option>`).join("")}</select></label>
+    <label class="sbloop" title="繰り返し"><input type="checkbox" data-a="loop" ${st.loop ? "checked" : ""}><span>繰り返し</span></label></div>`;
   host.appendChild(bar);
   const info = bar.querySelector(".sbinfo"), playBtn = bar.querySelector('[data-a="play"]');
 

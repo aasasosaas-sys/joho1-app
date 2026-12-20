@@ -4,7 +4,10 @@ import { setting } from "./store.js";
 
 const S = new Map();           // シミュの計測値（画面遷移でクリア）
 let el = null, raf = 0, frames = 0, last = performance.now(), fps = 0, worst = 0, prev = performance.now();
-let gameXp = null, tick = 0;
+let gameXp = null, tick = 0, expanded = null;
+// 狭い画面では小さな「60fps · 17ms」の札だけ出し、タップで表を開閉する（広い画面は表を開いた状態から）
+const narrow = () => matchMedia("(max-width: 860px)").matches;
+const isOpen = () => expanded ?? !narrow();
 
 export function on() { const v = setting("hud"); return v === true; }
 export function stat(k, v) { S.set(k, v); }
@@ -25,6 +28,13 @@ function loop(t) {
 function row(k, v, cls = "") { return `<div class="hr ${cls}"><span>${k}</span><b>${v}</b></div>`; }
 function draw() {
   if (!el) return;
+  const open = isOpen(); el.classList.toggle("mini", !open); el.setAttribute("aria-expanded", open);
+  if (!open) {
+    const c = fps >= 50 ? "good" : fps >= 30 ? "mid" : "bad", items = setting("hudItems") || {};
+    const first = items.perf !== false ? `<b>${fps.toFixed(0)}</b>fps · ${worst.toFixed(0)}ms` : `<b>${S.size}</b>項目`;
+    el.innerHTML = `<span class="${items.perf !== false ? c : ""}">${first}</span><span class="hx" aria-hidden="true">▾</span>`;
+    return;
+  }
   const items = setting("hudItems") || { perf: true, sim: true };
   let h = "";
   if (items.perf !== false) {
@@ -38,12 +48,18 @@ function draw() {
     if (gameXp != null) h += row("研究pt", gameXp);
     if (S.size) h += `<div class="hsep"></div>` + [...S].map(([k, v]) => row(k, typeof v === "number" ? (Number.isInteger(v) ? v : v.toFixed(2)) : v)).join("");
   }
-  el.innerHTML = h;
+  el.innerHTML = h + `<div class="hclose">タップでたたむ ▴</div>`;
 }
 export function applyHud() {
+  document.body.classList.toggle("hud-on", on());
   if (on()) {
-    if (!el) { el = document.createElement("div"); el.id = "hud"; el.setAttribute("aria-hidden", "true"); document.body.appendChild(el); }
+    if (!el) {
+      el = document.createElement("button"); el.id = "hud"; el.type = "button"; el.setAttribute("aria-label", "情報パネル（タップで開く・たたむ）");
+      el.addEventListener("click", () => { expanded = !isOpen(); draw(); });
+      document.body.appendChild(el);
+    }
     el.dataset.pos = setting("hudPos") || "tr";
+    draw();
     if (!raf) { last = prev = performance.now(); raf = requestAnimationFrame(loop); }
     if (!tick) tick = setInterval(() => { if (performance.now() - last > 1200) { fps = 0; draw(); } }, 1000); // 描画が止まっていても計測値は更新
   } else {
