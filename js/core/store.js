@@ -62,6 +62,12 @@ export function importJSON(txt) {
   S = Object.assign(DEF(), d); save();
 }
 export function resetAll() { S = DEF(); save(); }
+/** 同期用：別の端末のデータと合わせた結果で置き換える（保存はするが同期の通知は出さない） */
+export function replaceState(d, notify = true) {
+  S = Object.assign(DEF(), d); S.settings = Object.assign(DEF().settings, S.settings || {});
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  if (notify) subs.forEach(f => { try { f(S, "sync"); } catch {} });
+}
 
 // ---- IndexedDB backup (localStorage が消えた時の復元用) ----
 function idb() {

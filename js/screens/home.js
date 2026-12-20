@@ -3,6 +3,7 @@ import { get } from "../core/store.js";
 import { speak } from "../core/chars.js";
 import { buildToday } from "../core/planner.js";
 import { rankBadge } from "../ui/mission.js";
+import { Sync } from "../core/sync.js";
 export default {
   title: "ホーム",
   async render(el) {
@@ -13,6 +14,7 @@ export default {
       <div class="kpi"><div><b>${A.length}</b><span>解いた問題</span></div><div><b>${A.length ? Math.round(ok / A.length * 100) + "%" : "—"}</b><span>正答率</span></div>
         <div><b>${sims}</b><span>体験したシミュ</span></div><div><b>${st}</b><span>連続日数</span></div></div>
       <section class="panel" style="margin-top:12px"><div class="eyebrow">研究ランク（予測・説明・ミッションでポイント）</div>${rankBadge()}</section>
+      <a href="#/account" class="muted" style="display:block;margin-top:8px;font-size:13.5px">${Sync.user ? "☁ " + Sync.user.id + " でログイン中（同期オン）" : "☁ ログインすると別の端末と記録を同期できます →"}</a>
       <div class="split" style="margin-top:16px">
         <section class="panel"><div class="eyebrow">今日のメニュー</div><div id="todo"><p class="muted">作成中…</p></div><a class="btn" href="#/today" style="margin-top:8px">今日の学習をすべて見る</a></section>
         <section class="panel"><div class="eyebrow">入口</div><div class="list">

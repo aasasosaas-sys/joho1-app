@@ -23,6 +23,7 @@ export const NAV = [
   { r: "records", t: "学習記録", ic: "☷" },
   { r: "dash", t: "習熟度ダッシュボード", ic: "◔" },
   { r: "analysis", t: "教材分析結果", ic: "⌕" },
+  { r: "account", t: "アカウント（ログイン）", ic: "☺" },
   { r: "settings", t: "設定", ic: "⚙" },
 ];
 const TABS = ["home", "today", "search", "explore", "practice", "menu"];
@@ -71,6 +72,7 @@ export function toast(msg, ms = 2200) {
   if (s.theme) document.documentElement.dataset.theme = s.theme;
   document.getElementById("brandChar").appendChild(char("guide", { size: 34, mood: "happy" }));
   applyHud();
+  import("./core/sync.js").then(m => m.Sync.init()).catch(() => {});
   addEventListener("hashchange", route); route();
   // 手が空いたときに重いデータを先読み（画面を切り替えたときにすぐ出る）
   const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
