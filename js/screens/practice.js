@@ -37,7 +37,7 @@ export default {
     el.innerHTML = `<div class="eyebrow">PRACTICE</div><h1>実戦問題演習</h1>
       <p class="lead">まだ解いていない問題から順に出します。答えたあと「自信」を選び、根拠を説明し、必要なら思考診断をします。</p>
       <div class="row"><a class="btn" href="#/practice/all/">おまかせ10問</a><a class="btn ghost" href="#/mock">共テ形式の模試モード</a></div>
-      <h2>出題の方向から選ぶ</h2><div class="list">${PATTERNS.map((p, i) => i && byPat[i] ? `<a href="#/practice/pattern/${i}"><span class="grow">${p}</span><span class="tag">${byPat[i]}問</span></a>` : "").join("") || '<p class="muted">問題を作成中です。</p>'}</div>
+      <h2>出題の方向から選ぶ</h2><div class="pgrid">${PATTERNS.map((p, i) => i && byPat[i] ? `<a href="#/practice/pattern/${i}"><b>${p}</b><span class="tag">${byPat[i]}問</span></a>` : "").join("") || '<p class="muted">問題を作成中です。</p>'}</div>
       <p class="muted" style="font-size:13px">問題数：${all.length}</p>`;
   },
 };

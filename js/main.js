@@ -2,6 +2,7 @@
 import { load, restoreIfEmpty, get } from "./core/store.js";
 import { char } from "./core/chars.js";
 import { applyHud } from "./core/hud.js";
+import { icon } from "./ui/icons.js";
 
 export const NAV = [
   { grp: "学ぶ" },
@@ -30,11 +31,11 @@ export const NAV = [
 const TABS = ["home", "today", "search", "explore", "practice", "menu"];
 
 function navHTML(cur) {
-  return NAV.map(n => n.grp ? `<div class="grp">${n.grp}</div>` : `<a href="#/${n.r}" ${n.r === cur ? 'aria-current="page"' : ""}><span class="ic" aria-hidden="true">${n.ic}</span>${n.t}</a>`).join("");
+  return NAV.map(n => n.grp ? `<div class="grp">${n.grp}</div>` : `<a href="#/${n.r}" ${n.r === cur ? 'aria-current="page"' : ""}><span class="ic" aria-hidden="true">${icon(n.r, 20)}</span>${n.t}</a>`).join("");
 }
 function tabsHTML(cur) {
-  return TABS.map(r => r === "menu" ? `<button id="menuBtn" aria-label="すべてのメニュー"><span class="ic">≡</span>メニュー</button>`
-    : (n => `<a href="#/${r}" ${r === cur ? 'aria-current="page"' : ""}><span class="ic" aria-hidden="true">${n.ic}</span>${n.t.replace("体験型学習エリア", "体験").replace("実戦問題演習", "演習").replace("今日の学習", "今日")}</a>`)(NAV.find(x => x.r === r))).join("");
+  return TABS.map(r => r === "menu" ? `<button id="menuBtn" aria-label="すべてのメニュー"><span class="ic">${icon("menu")}</span>メニュー</button>`
+    : (n => `<a href="#/${r}" ${r === cur ? 'aria-current="page"' : ""}><span class="ic" aria-hidden="true">${icon(r)}</span>${n.t.replace("体験型学習エリア", "体験").replace("実戦問題演習", "演習").replace("今日の学習", "今日")}</a>`)(NAV.find(x => x.r === r))).join("");
 }
 
 let current = null;
@@ -52,7 +53,7 @@ async function route() {
   view.innerHTML = `<p class="muted">読み込み中…</p>`;
   try {
     const mod = await import(`./screens/${r}.js`);
-    view.innerHTML = "";
+    view.innerHTML = ""; view.classList.remove("vin"); void view.offsetWidth; view.classList.add("vin");
     const scr = mod.default;
     document.title = (scr.title || "情報Ⅰラボ") + " | 情報Ⅰラボ";
     current = (await scr.render(view, arg)) || null;
