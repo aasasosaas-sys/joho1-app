@@ -30,7 +30,8 @@ export default {
         : `<div class="callout warm">この端末・ブラウザでは3D（WebGL）が使えません。3Dの体験は平面の図で代わりに表示するか、別のブラウザ（Chrome・Edge・Safari の新しい版）で開いてください。</div>`}
         <p class="muted" style="font-size:13px;margin-bottom:0">描画品質：${{ auto: "自動", high: "高", medium: "中", low: "低" }[q] || esc(q)}　<a href="#/settings">設定で変える</a></p></section>
       <h2>3Dの体験</h2><div id="list"><p class="muted">読み込み中…</p></div>`;
-    const metas = await Promise.all(SIMS.map(s => import(`../sims/${s.id}.js`).then(m => ({ ...s, meta: m.meta || {} })).catch(() => ({ ...s, meta: null }))));
+    const { SIM_META = {} } = await import("../../data/sim_meta.js").catch(() => ({}));
+    const metas = SIMS.map(s => ({ ...s, meta: SIM_META[s.id] || null }));
     const three = metas.filter(m => m.meta && m.meta.threeD);
     const planned = SIMS.filter(s => s.threeD || s.area === "コンピュータ（3D）").filter(s => !three.some(t => t.id === s.id));
     const list = el.querySelector("#list");

@@ -70,5 +70,8 @@ export function toast(msg, ms = 2200) {
   document.getElementById("brandChar").appendChild(char("guide", { size: 34, mood: "happy" }));
   applyHud();
   addEventListener("hashchange", route); route();
+  // 手が空いたときに重いデータを先読み（画面を切り替えたときにすぐ出る）
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1200));
+  idle(() => { import("../data/knowledge.js").catch(() => {}); import("../data/sim_meta.js").catch(() => {}); idle(() => import("../data/questions/index.js").then(m => m.allQuestions()).catch(() => {})); });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();

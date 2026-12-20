@@ -6,7 +6,8 @@ export default {
   async render(el) {
     el.innerHTML = `<div class="eyebrow">EXPLORE</div><h1>体験型学習エリア</h1>
       <p class="lead">予測 → 操作 → 観察 → 理由 → 説明 → 条件を変えて再実験 → 問題 → 応用。読むだけ・見るだけで終わらせない。</p><div id="ex"></div>`;
-    const metas = await Promise.all(SIMS.map(s => import(`../sims/${s.id}.js`).then(m => ({ ...s, meta: m.meta })).catch(() => ({ ...s, meta: { title: s.id } }))));
+    const { SIM_META = {} } = await import("../../data/sim_meta.js").catch(() => ({}));
+    const metas = SIMS.map(s => ({ ...s, meta: SIM_META[s.id] || { title: s.id } }));
     const S = get();
     el.querySelector("#ex").innerHTML = AREAS.map(a => {
       const list = metas.filter(m => m.area === a);

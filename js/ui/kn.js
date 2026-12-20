@@ -92,7 +92,8 @@ export function maskTerm(text, term) {
 let simIdx = null;
 export function simsIndex() {
   if (simIdx) return simIdx;
-  simIdx = import("../../data/sims.js").then(({ SIMS = [] }) => Promise.all(SIMS.map(s => import(`../sims/${s.id}.js`).then(m => ({ id: s.id, meta: m.meta || {} })).catch(() => null))))
+  // 37本のシミュ本体は読み込まず、事前生成した目録（data/sim_meta.js）を使う
+  simIdx = Promise.all([import("../../data/sims.js"), import("../../data/sim_meta.js")]).then(([{ SIMS = [] }, { SIM_META = {} }]) => SIMS.map(s => SIM_META[s.id] ? { id: s.id, meta: SIM_META[s.id] } : null))
     .then(list => { const by = new Map(); list.filter(Boolean).forEach(({ id, meta }) => new Set(arr(meta.knowledge).map(canon)).forEach(k => { if (!by.has(k)) by.set(k, []); by.get(k).push({ id, title: meta.title || id }); })); return by; })
     .catch(() => new Map());
   return simIdx;

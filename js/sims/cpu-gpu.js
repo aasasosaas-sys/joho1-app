@@ -14,7 +14,7 @@ import { missionPanel } from "../ui/mission.js";
 
 export const meta = {
   id: "cpu-gpu", title: "CPUとGPU：少数の強いコアと多数の単純なコア", unit: { major: "コンピュータとプログラミング", middle: "コンピュータの構成と動作" },
-  knowledge: ["k-hw-gpu-parallel", "k-hw-cpu-core", "k-hw-parallel-limit"], level: 2, threeD: false,
+  knowledge: ["k-hw-gpu-parallel", "k-hw-cpu-core", "k-hw-parallel-limit"], level: 2, threeD: true,
   summary: "絵の全画素の色を計算する仕事を、CPU（強いコア4個）とGPU（単純なコア256個）にやらせて時間をくらべる。画素数や計算の種類を変えると、どちらが速いかが入れ替わる。",
 };
 

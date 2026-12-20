@@ -1,6 +1,6 @@
 // 習熟度の計算（docs/ARCHITECTURE.md の式どおり）。未測定は null。
 import { get } from "./store.js";
-import { hasK } from "./kcanon.js";
+import { canon, hasK } from "./kcanon.js";
 const DAY = 864e5, HALF = 14 * DAY;
 const credit = a => !a.ok ? 0 : a.conf === "guess" ? 0.3 : a.conf === "maybe" ? 0.7 : 1;
 const w = t => Math.pow(0.5, (Date.now() - t) / HALF);
@@ -8,14 +8,26 @@ const rate = (arr, f) => { if (!arr.length) return null; let s = 0, n = 0; arr.f
 export const INTERVALS = [1, 3, 7, 14, 30];
 
 /** id（k-… または s-…）に関係する回答（体験・問題の別名 id は正式 id として数える。kcanon.js） */
+// 知識idごとの索引（記録が増えたときだけ作り直す）。ダッシュボードで数百ノードを一度に計算しても速い
+let IX = null, IXkey = "";
+function index() {
+  const S = get(), sims = Object.values(S.sims);
+  const key = S.attempts.length + ":" + sims.reduce((n, s) => n + (s.explains || []).length, 0) + ":" + (S.attempts.length ? S.attempts[S.attempts.length - 1].t : 0);
+  if (IX && key === IXkey) return IX;
+  const A = new Map(), E = new Map(), add = (m, id, v) => { const c = canon(id); if (!m.has(c)) m.set(c, new Set()); m.get(c).add(v); };
+  S.attempts.forEach(a => { [...(a.k || []), ...(a.s || [])].forEach(id => add(A, id, a)); });
+  sims.forEach(s => (s.explains || []).forEach(e => (e.k || []).forEach(id => add(E, id, e))));
+  IX = { A, E }; IXkey = key; return IX;
+}
 export function attemptsFor(id) {
-  const S = get(); return S.attempts.filter(a => hasK(a.k, id) || hasK(a.s, id));
+  const set = index().A.get(canon(id)); if (!set) return [];
+  return get().attempts.filter(a => set.has(a)); // 元の順序を保つ
 }
 
 /** 指標をまとめて返す。各値は 0..1 または null（未測定） */
 export function stats(id) {
   const A = attemptsFor(id), S = get();
-  const simEx = Object.values(S.sims).flatMap(s => (s.explains || []).filter(e => hasK(e.k, id)));
+  const simEx = [...(index().E.get(canon(id)) || [])];
   const conf = A.filter(a => a.conf === "sure");
   const timed = A.filter(a => a.ms && a.limit);
   const expl = A.filter(a => a.explainOk != null).map(a => ({ t: a.t, ok: a.explainOk })).concat(simEx);
