@@ -1,0 +1,116 @@
+// 体験コンテンツ実行画面 #/sim/<id>
+// ゲームモード（設定 gameMode。既定オン）：アプリの枠を隠し、タイトル画面→START→全画面のプレイ画面。
+import { get, setting, onChange } from "../core/store.js";
+import { char } from "../core/chars.js";
+import { rank, xp } from "../ui/mission.js";
+import { sfx } from "../core/sfx.js";
+import { clearStats, setXp, applyHud } from "../core/hud.js";
+import { reducedMotion } from "../core/stage.js";
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+export default {
+  title: "体験",
+  async render(el, id) {
+    let mod;
+    try { if (!/^[a-z0-9-]+$/.test(id)) throw 0; mod = await import(`../sims/${id}.js`); }
+    catch { el.innerHTML = `<h1>見つかりません</h1><a href="#/explore">体験型学習エリアへ</a>`; return; }
+    const meta = mod.meta;
+    document.title = meta.title + " | 情報Ⅰラボ";
+    clearStats();
+    const game = setting("gameMode") !== false;
+    let inst = null, iv = 0, chip = null, unsub = null, keyH = null;
+
+    function mountSim(host) {
+      inst = mod.mount(host, {});
+      // ミッションが出現したら「★ ミッション」ボタン（長いページでも見つけやすく）
+      chip = document.createElement("button"); chip.className = "btn ms-chip"; chip.textContent = "★ ミッション"; chip.hidden = true;
+      chip.onclick = () => { const m = [...host.querySelectorAll(".mission")].find(x => x.offsetParent); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); };
+      document.body.appendChild(chip);
+      iv = setInterval(() => {
+        const m = [...host.querySelectorAll(".mission")].find(x => x.offsetParent);
+        if (!m) { chip.hidden = true; return; }
+        const r = m.getBoundingClientRect(); chip.hidden = r.top < innerHeight && r.bottom > 0;
+      }, 700);
+    }
+    const cleanup = () => {
+      clearInterval(iv); chip && chip.remove(); unsub && unsub(); keyH && removeEventListener("keydown", keyH);
+      try { inst && inst.destroy && inst.destroy(); } catch {}
+      document.body.classList.remove("gamemode"); setXp(null); clearStats();
+      document.querySelectorAll(".g-overlay").forEach(x => x.remove());
+    };
+
+    if (!game) {
+      const back = document.createElement("a"); back.href = "#/explore"; back.textContent = "← 体験型学習エリア"; back.className = "muted"; el.appendChild(back);
+      const host = document.createElement("div"); el.appendChild(host); mountSim(host);
+      return { destroy: cleanup };
+    }
+
+    // ---------- ゲームモード ----------
+    document.body.classList.add("gamemode");
+    const ms = (get().game && get().game.missions && get().game.missions[id]) || {};
+    const stars = Object.values(ms).reduce((a, r) => a + (r.stars || 0), 0), nMs = Object.keys(ms).length;
+    const runs = (get().sims[id] || {}).runs || 0;
+    const R = rank();
+    el.innerHTML = `<div class="g-title" role="dialog" aria-label="${esc(meta.title)}">
+      <div class="g-bg" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+      <div class="g-card">
+        <div class="g-area">${esc(typeof meta.unit === "string" ? meta.unit : (meta.unit && (meta.unit.middle || meta.unit.major)) || "体験")}${meta.threeD ? '<span class="g-3d">3D</span>' : ""}</div>
+        <h1 class="g-name">${esc(meta.title)}</h1>
+        <p class="g-sum">${esc(meta.summary || "")}</p>
+        <div class="g-chars" id="gchars"></div>
+        <div class="g-stats"><div><b>${"★".repeat(Math.min(stars, 9)) || "—"}</b><span>獲得した★${nMs ? `（${nMs}ミッション挑戦）` : ""}</span></div><div><b>${runs}</b><span>プレイ回数</span></div><div><b>${esc(R.name)}</b><span>${xp()} pt</span></div></div>
+        <button class="btn g-start" id="gstart">▶ START</button>
+        <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><a class="btn ghost sm" href="#/explore">← もどる</a><button class="btn ghost sm" id="ghow">あそびかた</button></div>
+        <div class="g-how" id="ghowbox" hidden><ol><li><b>予測</b>：動かす前に結果を予想（当たると +10pt）</li><li><b>操作・観察</b>：▶ やコマ送りで仕組みを見る</li><li><b>理由・説明</b>：根拠を答える（初回正解で +15〜20pt）</li><li><b>ミッション</b>：条件を変えて目標に挑戦。達成度で ★1〜3（★1つ +30pt）</li></ol><p class="muted">ポイントは理解の証拠にだけ入ります。何度押しても増えません。</p></div>
+        <p class="muted g-key">Enter でスタート</p>
+      </div></div>`;
+    const gc = el.querySelector("#gchars");
+    ["guide", "cpu", "packet", "ram"].forEach((k, i) => { const c = char(k, { size: 54, mood: i === 0 ? "happy" : "normal" }); c.style.setProperty("--d", i * .15 + "s"); gc.appendChild(c); });
+    el.querySelector("#ghow").onclick = () => { const b = el.querySelector("#ghowbox"); b.hidden = !b.hidden; sfx("click"); };
+    keyH = e => { if (e.key === "Enter" && el.querySelector("#gstart")) { e.preventDefault(); start(); } if (e.key === "Escape" && el.querySelector(".g-play")) togglePause(); };
+    addEventListener("keydown", keyH);
+    el.querySelector("#gstart").onclick = start;
+
+    async function start() {
+      const t = el.querySelector(".g-title"); if (!t || t.dataset.go) return; t.dataset.go = 1;
+      sfx("start");
+      if (!reducedMotion()) {
+        const cd = document.createElement("div"); cd.className = "g-count"; t.appendChild(cd);
+        for (const s of ["READY", "GO!"]) { cd.textContent = s; cd.classList.remove("pop"); void cd.offsetWidth; cd.classList.add("pop"); await new Promise(r => setTimeout(r, 520)); }
+      }
+      el.innerHTML = `<div class="g-play"><header class="g-bar">
+          <a class="g-btn" href="#/explore" aria-label="やめる">✕</a>
+          <div class="g-ttl">${esc(meta.title)}</div>
+          <div class="g-xp" id="gxp" aria-live="polite"></div>
+          <button class="g-btn" id="gpause" aria-label="ポーズ">Ⅱ</button></header>
+        <div class="g-host" id="ghost"></div></div>`;
+      const upd = () => { const r = rank(); el.querySelector("#gxp") && (el.querySelector("#gxp").innerHTML = `<span>${esc(r.name)}</span><b>${xp()}</b><small>pt</small><i style="--f:${(r.frac * 100).toFixed(0)}%"></i>`); setXp(xp()); };
+      let lastXp = xp(); upd();
+      unsub = onChange(() => { const x = xp(); if (x !== lastXp) { const bx = el.querySelector("#gxp"); bx && bx.classList.remove("bump"); bx && void bx.offsetWidth; bx && bx.classList.add("bump"); lastXp = x; } upd(); });
+      el.querySelector("#gpause").onclick = togglePause;
+      mountSim(el.querySelector("#ghost"));
+      window.scrollTo(0, 0);
+    }
+    function togglePause() {
+      const ex = document.querySelector(".g-overlay"); if (ex) { ex.remove(); return; }
+      sfx("click");
+      const o = document.createElement("div"); o.className = "g-overlay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "ポーズ");
+      const s = get().settings;
+      o.innerHTML = `<div class="g-menu"><h2>ポーズ</h2>
+        <button class="btn" data-a="resume">再開</button>
+        <button class="btn ghost" data-a="restart">最初からやり直す</button>
+        <label class="g-tg"><input type="checkbox" data-s="hud" ${s.hud ? "checked" : ""}> 情報パネル（FPS・計測値）</label>
+        <label class="g-tg"><input type="checkbox" data-s="sfx" ${s.sfx !== false ? "checked" : ""}> 効果音</label>
+        <a class="btn ghost" href="#/settings">設定を開く</a>
+        <a class="btn plain" href="#/explore">やめる</a></div>`;
+      o.addEventListener("click", e => {
+        const a = e.target.dataset.a; if (a === "resume" || e.target === o) o.remove();
+        if (a === "restart") { o.remove(); cleanup(); location.hash = "#/sim/" + id + "/"; setTimeout(() => location.hash = "#/sim/" + id, 30); }
+      });
+      o.addEventListener("change", async e => { const k = e.target.dataset.s; if (!k) return; const { setting: st } = await import("../core/store.js"); st(k, e.target.checked); applyHud(); });
+      document.body.appendChild(o); o.querySelector("[data-a=resume]").focus();
+    }
+    return { destroy: cleanup };
+  },
+};

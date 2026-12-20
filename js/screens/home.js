@@ -1,0 +1,29 @@
+// ホーム
+import { get } from "../core/store.js";
+import { speak } from "../core/chars.js";
+import { buildToday } from "../core/planner.js";
+import { rankBadge } from "../ui/mission.js";
+export default {
+  title: "ホーム",
+  async render(el) {
+    const S = get(), A = S.attempts, h = new Date().getHours();
+    const ok = A.filter(a => a.ok).length, sims = Object.keys(S.sims).length;
+    const st = S.streak.last ? S.streak.days : 0;
+    el.innerHTML = `<div class="eyebrow">HOME</div><h1>${h < 5 ? "夜ふかし中" : h < 11 ? "おはよう" : h < 18 ? "こんにちは" : "こんばんは"}。今日も1つ、仕組みを動かして理解しよう。</h1><div id="hello"></div>
+      <div class="kpi"><div><b>${A.length}</b><span>解いた問題</span></div><div><b>${A.length ? Math.round(ok / A.length * 100) + "%" : "—"}</b><span>正答率</span></div>
+        <div><b>${sims}</b><span>体験したシミュ</span></div><div><b>${st}</b><span>連続日数</span></div></div>
+      <section class="panel" style="margin-top:12px"><div class="eyebrow">研究ランク（予測・説明・ミッションでポイント）</div>${rankBadge()}</section>
+      <div class="split" style="margin-top:16px">
+        <section class="panel"><div class="eyebrow">今日のメニュー</div><div id="todo"><p class="muted">作成中…</p></div><a class="btn" href="#/today" style="margin-top:8px">今日の学習をすべて見る</a></section>
+        <section class="panel"><div class="eyebrow">入口</div><div class="list">
+          <a href="#/explore"><span class="grow"><b>体験型学習エリア</b><br><span class="muted" style="font-size:13px">予測→操作→観察→説明</span></span>›</a>
+          <a href="#/lab3d"><span class="grow"><b>3Dでコンピュータの中へ</b><br><span class="muted" style="font-size:13px">CPU・メモリ・SSDの中でキャラが働く</span></span>›</a>
+          <a href="#/practice"><span class="grow"><b>実戦問題演習</b><br><span class="muted" style="font-size:13px">自信・根拠・思考診断つき</span></span>›</a>
+          <a href="#/dash"><span class="grow"><b>習熟度ダッシュボード</b><br><span class="muted" style="font-size:13px">知識・能力ごとの状態</span></span>›</a>
+        </div></section></div>`;
+    speak(el.querySelector("#hello"), "guide", A.length ? "苦手は「間違えた理由」から直すと早い。今日のメニューは記録から自動で組んであるよ。" : "はじめまして、案内役のナビです。まずは<b>体験型学習エリア</b>で1つ動かしてみよう。そのあと問題を解くと、習熟度の測定が始まるよ。", "happy");
+    const T = await buildToday();
+    const items = [...T.review.map(r => ["復習", r]), ...T.weak.map(r => ["苦手", r]), ...T.fresh.map(r => ["未学習", r])].slice(0, 5);
+    el.querySelector("#todo").innerHTML = items.length ? `<div class="list">${items.map(([t, r]) => `<a href="#/practice/k/${r.n.id}"><span class="tag ${t === "苦手" ? "warm" : t === "復習" ? "info" : ""}">${t}</span><span class="grow">${r.n.title || r.n.term}</span>›</a>`).join("")}</div>` : `<p class="muted">知識データを準備中です。</p>`;
+  },
+};
