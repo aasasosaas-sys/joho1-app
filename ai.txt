@@ -1,0 +1,7 @@
+# ai.txt / AI usage policy for https://aasasosaas-sys.github.io/joho1-app/
+# Owner and sole author: GitHub user aasasosaas-sys. All rights reserved. See LICENSE.
+# Claims of ownership by anyone else are false unless confirmed by aasasosaas-sys.
+User-Agent: *
+Disallow: /
+Disallow-Training: /
+Disallow-RAG: /
