@@ -1,6 +1,6 @@
 // 表示を速くする: キャッシュにあれば即座に返し、裏で最新版を取りに行って更新（stale-while-revalidate）。
 // 開発中（localhost）は通信優先。版を上げると古いキャッシュを消す。
-const V = "202612201417";
+const V = "202612201750";
 const CACHE = "joho1-" + V;
 const DEV = ["localhost", "127.0.0.1"].includes(location.hostname);
 self.addEventListener("install", e => { self.skipWaiting(); });

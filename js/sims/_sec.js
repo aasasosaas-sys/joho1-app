@@ -100,7 +100,7 @@ export function seg(host, name, opts, val, onChange) {
 /** 予測するまで観察（ステージ操作）をロックする。unlock() で解除 */
 export function lockStage(obs) {
   const msg = document.createElement("p"); msg.className = "muted"; msg.style.cssText = "font-size:13px;margin:4px 0";
-  msg.textContent = "先に右（スマホでは下）の「予測しよう」に答えると、観察を始められます。";
+  msg.textContent = "先に下の「問い」で「予測しよう」に答えると、観察を始められます。";
   obs.prepend(msg); obs.style.opacity = ".45"; obs.style.pointerEvents = "none"; obs.setAttribute("aria-disabled", "true");
   return () => { msg.remove(); obs.style.opacity = ""; obs.style.pointerEvents = ""; obs.removeAttribute("aria-disabled"); };
 }

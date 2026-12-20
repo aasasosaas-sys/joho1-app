@@ -9,6 +9,8 @@ export function reducedMotion() {
   return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+// 表示の「1×」＝以前の 0.5×（1× が速すぎるとの指摘で 2026-12-20 に変更）
+export const SPEED_BASE = 0.5;
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // 補間ヘルパ: tween(dur, t => {...}) ; 動きの低減時は最後の状態だけ描く
@@ -37,7 +39,7 @@ export const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
  */
 export function createStage(host, opt = {}) {
   const st = {
-    steps: opt.steps || [], i: 0, paused: true, playing: false, speed: setting("speed") || 1, loop: !!opt.loop,
+    steps: opt.steps || [], i: 0, paused: true, playing: false, speed: (setting("speedView") || 1) * SPEED_BASE, loop: !!opt.loop,
     _abort: false, _resumeHooks: [], onStep: opt.onStep || (() => {}), reset: opt.reset || (() => {}),
   };
   const bar = document.createElement("div");
@@ -50,7 +52,7 @@ export function createStage(host, opt = {}) {
     <button class="sb" data-a="step" title="コマ送り" aria-label="コマ送り">▶|</button></div>
     <span class="sbinfo" aria-live="polite"></span>
     <div class="sbopts">
-    <label class="sbspeed"><span class="sbt">速さ</span><select data-a="speed" aria-label="速さ">${[0.25, 0.5, 1, 1.5, 2, 3].map(v => `<option value="${v}" ${v == st.speed ? "selected" : ""}>${v}×</option>`).join("")}</select></label>
+    <label class="sbspeed"><span class="sbt">速さ</span><select data-a="speed" aria-label="速さ">${[0.5, 1, 2, 3, 4, 6].map(v => `<option value="${v}" ${v * SPEED_BASE == st.speed ? "selected" : ""}>${v}×</option>`).join("")}</select></label>
     <label class="sbloop" title="繰り返し"><input type="checkbox" data-a="loop" ${st.loop ? "checked" : ""}><span>繰り返し</span></label></div>`;
   host.appendChild(bar);
   const info = bar.querySelector(".sbinfo"), playBtn = bar.querySelector('[data-a="play"]');
@@ -99,7 +101,7 @@ export function createStage(host, opt = {}) {
   });
   bar.addEventListener("change", e => {
     const a = e.target.dataset.a;
-    if (a === "speed") { st.speed = +e.target.value; setting("speed", st.speed); }
+    if (a === "speed") { st.speed = +e.target.value * SPEED_BASE; setting("speedView", +e.target.value); }
     if (a === "loop") st.loop = e.target.checked;
   });
   Object.assign(st, {

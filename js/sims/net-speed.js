@@ -1,5 +1,5 @@
 // 通信速度・遅延・混雑：転送時間の計算とアニメを連動させる（ネットワーク）
-import { createStage } from "../core/stage.js";
+import { createStage, SPEED_BASE } from "../core/stage.js";
 import { legend } from "../core/chars.js";
 import { simEvent } from "../core/store.js";
 import { cycleBar, ask, note, guide, revealPredict } from "../ui/cycle.js";
@@ -116,7 +116,7 @@ export function mount(el0, ctx = {}) {
   function draw(u) {
     const t = u * Tmax / UNITS; // 実時間（秒）
     clock.textContent = `経過 ${fmtS(t)} 秒`;
-    const sp = Tmax / (UNITS * UNIT_MS / 1000);
+    const sp = Tmax / (UNITS * UNIT_MS / 1000) * SPEED_BASE;
     scaleTxt.textContent = "表示は実時間の" + (sp >= 1 ? `約${fmt(+sp.toPrecision(2))}倍速` : `約${fmt(+(1 / sp).toPrecision(2))}分の1（スロー）`) + "（速さ1×のとき）";
     ["A", "B"].forEach(k => {
       const c = cond[k], r = R[k], ln = lanes[k];

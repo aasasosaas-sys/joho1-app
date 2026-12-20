@@ -446,3 +446,14 @@ body:has(.sheet-mode) .ms-chip{display:none!important}
 @media (min-width:861px){
   .sheet-mode>.split>:first-child svg[viewBox]{max-height:calc(60dvh - 250px);width:auto;max-width:100%;margin-inline:auto;display:block}
 }
+
+/* 集中表示（▶で自動／⛶ボタン）：説明・段階チップ・ヒントを隠し、図を画面いっぱいに */
+.fs-btn{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:44;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--ink);font-weight:700;font-size:13.5px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.fs-btn[hidden]{display:none}
+.sheet-mode:has(.sheet.open) .fs-btn{display:none}
+@media (max-width:860px){.fs-btn{bottom:calc(74px + 56px + env(safe-area-inset-bottom))} body.gamemode .fs-btn{bottom:calc(74px + env(safe-area-inset-bottom))}}
+.sim-focus>:not(.split):not(.fs-btn){display:none!important}
+.sim-focus>.split>:first-child>p.muted,.sim-focus>.split>:first-child details.legend,.sim-focus>.split>:first-child details.model-note{display:none}
+.sim-focus .canvas{display:flex;justify-content:center;align-items:center}
+.sim-focus>.split>:first-child svg[viewBox]{max-height:calc(100dvh - 230px)!important;width:auto!important;max-width:100%;height:auto;margin-inline:auto;display:block}
+@media (max-width:860px){.sim-focus>.split>:first-child svg[viewBox]{max-height:calc(100dvh - 270px)!important}}

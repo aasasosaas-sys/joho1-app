@@ -23,7 +23,32 @@ function sheetLayout(host, meta = {}) {
   const head = document.createElement("div"); head.className = "sh-head"; head.setAttribute("role", "tablist"); head.setAttribute("aria-label", "表示の切り替え");
   head.innerHTML = TABS.map(([k, t]) => `<button type="button" role="tab" data-t="${k}">${t}<i class="sh-dot" aria-hidden="true"></i></button>`).join("")
     + `<button type="button" class="sh-size" aria-label="シートを大きく/小さく">⤢</button>`;
-  let tab = "q", open = true, tall = false;
+  let tab = "q", open = true, tall = false, focus = false;
+  // 集中表示：▶を押す／⛶ で、説明やシートをたたんで体験を画面いっぱいに
+  const fsb = document.createElement("button"); fsb.type = "button"; fsb.className = "fs-btn";
+  // 図（SVG）がない体験（プログラム等）は、集中表示のとき空いた高さに合わせて全体を拡大
+  function fit() {
+    Object.assign(L.style, { transform: "", transformOrigin: "", width: "", marginBottom: "" });
+    if (!(focus && mq.matches) || L.querySelector(":scope .canvas svg[viewBox]")) return;
+    const top = L.getBoundingClientRect().top + window.scrollY, h = L.scrollHeight, avail = innerHeight - top - 90;
+    let z = Math.max(1, Math.min(1.6, avail / h));
+    // 幅を 1/z に狭めると折り返して高くなるので、縮めた幅で測り直して調整
+    const ovs = () => [...L.querySelectorAll("*")].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX !== "visible");
+    const base = new Set(ovs()), over = () => ovs().some(e => !base.has(e));
+    for (let k = 0; k < 14 && z > 1.04; k++) {
+      L.style.width = (100 / z).toFixed(3) + "%";
+      const zh = avail / L.scrollHeight;
+      if (zh < z) z = Math.max(1, zh); else if (over()) z -= .05; else break;
+    }
+    L.style.width = "";
+    // transform で拡大（zoom はブラウザで幅の扱いが違うため）。幅は 1/z にして、拡大後に元の幅ちょうどになるように
+    if (z > 1.04) { L.style.width = (100 / z).toFixed(3) + "%"; const h2 = L.scrollHeight; Object.assign(L.style, { transform: `scale(${z.toFixed(3)})`, transformOrigin: "0 0", marginBottom: (h2 * (z - 1)).toFixed(0) + "px" }); }
+  }
+  let fitT = 0; addEventListener("resize", fit);
+  function setFocus(v) { focus = v; if (v) open = false; paint(); if (v) { window.scrollTo(0, 0); let p = host; while (p) { if (p.scrollTop) p.scrollTop = 0; p = p.parentElement; } } }
+  fsb.addEventListener("click", () => { sfx("click"); setFocus(!focus); });
+  host.appendChild(fsb);
+  host.addEventListener("click", e => { const b = e.target.closest('.sb.main[data-a="play"]'); if (b && mq.matches && !focus && b.textContent.trim() === "⏸") setFocus(true); });
   const cat = c => c === head ? "" : c === flow ? "q" : (c.matches(".mission") || c.querySelector(".mission")) ? "m" : "c";
   const tag = () => [...R.children].forEach(c => { const k = cat(c); if (k) c.dataset.sh = k; });
   const has = k => [...R.children].some(c => c.dataset.sh === k && !c.hidden && (k !== "q" || c.childElementCount));
@@ -33,6 +58,9 @@ function sheetLayout(host, meta = {}) {
     R.classList.toggle("sheet", on); R.classList.toggle("open", on && open); R.classList.toggle("tall", on && open && tall);
     R.dataset.tab = tab;
     head.hidden = !on;
+    host.classList.toggle("sim-focus", on && focus); fsb.hidden = !on;
+    fsb.textContent = focus ? "⤡ 元に戻す" : "⛶ 大きく"; fsb.setAttribute("aria-pressed", focus);
+    clearTimeout(fitT); fitT = setTimeout(fit, 40);
     head.querySelectorAll("[role=tab]").forEach(b => {
       const k = b.dataset.t, sel = open ? k === tab : k === "s";
       b.setAttribute("aria-selected", sel); b.hidden = (k === "c" || k === "m") && !has(k);
@@ -44,6 +72,7 @@ function sheetLayout(host, meta = {}) {
     const b = e.target.closest("button"); if (!b) return;
     if (b.classList.contains("sh-size")) { if (!open) open = true; tall = !tall; paint(); return; }
     const k = b.dataset.t;
+    if (k !== "s" && focus) focus = false;
     if (k === "s") open = false;
     else if (open && tab === k) open = false;
     else { tab = k; open = true; R.scrollTop = 0; }
@@ -84,7 +113,7 @@ function sheetLayout(host, meta = {}) {
   }, 800);
   mq.addEventListener("change", paint);
   paint();
-  return { destroy() { mo.disconnect(); clearInterval(iv); mq.removeEventListener("change", paint); }, active: () => mq.matches };
+  return { destroy() { fsb.remove(); removeEventListener("resize", fit); mo.disconnect(); clearInterval(iv); mq.removeEventListener("change", paint); }, active: () => mq.matches };
 }
 
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -96,6 +125,9 @@ export default {
     try { if (!/^[a-z0-9-]+$/.test(id)) throw 0; mod = await import(`../sims/${id}.js`); }
     catch { el.innerHTML = `<h1>見つかりません</h1><a href="#/explore">体験型学習エリアへ</a>`; return; }
     const meta = mod.meta;
+    // 解説スライドから来たときは「もどる」でレッスンへ（lesson.js が sessionStorage に入れる）
+    const RET = (() => { try { const r = JSON.parse(sessionStorage.getItem("joho1-sim-return") || "null"); return r && r.sim === id && /^#\/lesson\//.test(r.ret) ? r.ret : null; } catch { return null; } })();
+    const BACK = RET || "#/explore";
     document.title = meta.title + " | 情報Ⅰラボ";
     clearStats();
     const game = setting("gameMode") !== false;
@@ -122,7 +154,7 @@ export default {
     };
 
     if (!game) {
-      const back = document.createElement("a"); back.href = "#/explore"; back.textContent = "← 体験型学習エリア"; back.className = "muted"; el.appendChild(back);
+      const back = document.createElement("a"); back.href = BACK; back.textContent = RET ? "← 解説スライドに戻る" : "← 体験型学習エリア"; back.className = "muted"; el.appendChild(back);
       const host = document.createElement("div"); el.appendChild(host); mountSim(host);
       return { destroy: cleanup };
     }
@@ -142,7 +174,7 @@ export default {
         <div class="g-chars" id="gchars"></div>
         <div class="g-stats"><div><b>${"★".repeat(Math.min(stars, 9)) || "—"}</b><span>獲得した★${nMs ? `（${nMs}ミッション挑戦）` : ""}</span></div><div><b>${runs}</b><span>プレイ回数</span></div><div><b>${esc(R.name)}</b><span>${xp()} pt</span></div></div>
         <button class="btn g-start" id="gstart">▶ START</button>
-        <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><a class="btn ghost sm" href="#/explore">← もどる</a><button class="btn ghost sm" id="ghow">あそびかた</button></div>
+        <div class="row" style="justify-content:center;gap:8px;margin-top:10px"><a class="btn ghost sm" href="${BACK}">${RET ? "← スライドに戻る" : "← もどる"}</a><button class="btn ghost sm" id="ghow">あそびかた</button></div>
         <div class="g-how" id="ghowbox" hidden><ol><li><b>予測</b>：動かす前に結果を予想（当たると +10pt）</li><li><b>操作・観察</b>：▶ やコマ送りで仕組みを見る</li><li><b>理由・説明</b>：根拠を答える（初回正解で +15〜20pt）</li><li><b>ミッション</b>：条件を変えて目標に挑戦。達成度で ★1〜3（★1つ +30pt）</li></ol><p class="muted">ポイントは理解の証拠にだけ入ります。何度押しても増えません。</p></div>
         <p class="muted g-key">Enter でスタート</p>
       </div></div>`;
@@ -161,7 +193,7 @@ export default {
         for (const s of ["READY", "GO!"]) { cd.textContent = s; cd.classList.remove("pop"); void cd.offsetWidth; cd.classList.add("pop"); await new Promise(r => setTimeout(r, 520)); }
       }
       el.innerHTML = `<div class="g-play"><header class="g-bar">
-          <a class="g-btn" href="#/explore" aria-label="やめる">✕</a>
+          <a class="g-btn" href="${BACK}" aria-label="やめる">✕</a>
           <div class="g-ttl">${esc(meta.title)}</div>
           <div class="g-xp" id="gxp" aria-live="polite"></div>
           <button class="g-btn" id="gpause" aria-label="ポーズ">Ⅱ</button></header>
@@ -184,7 +216,7 @@ export default {
         <label class="g-tg"><input type="checkbox" data-s="hud" ${s.hud ? "checked" : ""}> 情報パネル（FPS・計測値）</label>
         <label class="g-tg"><input type="checkbox" data-s="sfx" ${s.sfx !== false ? "checked" : ""}> 効果音</label>
         <a class="btn ghost" href="#/settings">設定を開く</a>
-        <a class="btn plain" href="#/explore">やめる</a></div>`;
+        <a class="btn plain" href="${BACK}">${RET ? "スライドに戻る" : "やめる"}</a></div>`;
       o.addEventListener("click", e => {
         const a = e.target.dataset.a; if (a === "resume" || e.target === o) o.remove();
         if (a === "restart") { o.remove(); cleanup(); location.hash = "#/sim/" + id + "/"; setTimeout(() => location.hash = "#/sim/" + id, 30); }
