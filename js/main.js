@@ -7,6 +7,7 @@ export const NAV = [
   { grp: "学ぶ" },
   { r: "home", t: "ホーム", ic: "⌂" },
   { r: "today", t: "今日の学習", ic: "☀" },
+  { r: "search", t: "検索", ic: "⌕" },
   { r: "explore", t: "体験型学習エリア", ic: "✦" },
   { r: "lab3d", t: "3Dシミュレーション", ic: "◈" },
   { r: "units", t: "単元別学習", ic: "☰" },
@@ -24,7 +25,7 @@ export const NAV = [
   { r: "analysis", t: "教材分析結果", ic: "⌕" },
   { r: "settings", t: "設定", ic: "⚙" },
 ];
-const TABS = ["home", "today", "explore", "practice", "menu"];
+const TABS = ["home", "today", "search", "explore", "practice", "menu"];
 
 function navHTML(cur) {
   return NAV.map(n => n.grp ? `<div class="grp">${n.grp}</div>` : `<a href="#/${n.r}" ${n.r === cur ? 'aria-current="page"' : ""}><span class="ic" aria-hidden="true">${n.ic}</span>${n.t}</a>`).join("");

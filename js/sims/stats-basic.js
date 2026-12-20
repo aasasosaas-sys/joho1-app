@@ -1,5 +1,5 @@
 // 代表値と散らばり：平均値・中央値・最頻値・分散・標準偏差。点をドラッグすると全部の値が連動して変わる。
-// 分散は情報Ⅰの教科書どおり「偏差の二乗の平均（÷データの個数 n）」＝表計算の VAR.P / STDEV.P（Googleスプレッドシートでは VARP / STDEVP）。
+// 分散は情報Ⅰの教科書どおり「偏差の二乗の平均（÷データの個数 n）」＝表計算の VAR.P / STDEV.P（Google スプレッドシートなら VARP / STDEVP）。
 import { createStage, tween } from "../core/stage.js";
 import { char, legend } from "../core/chars.js";
 import { simEvent } from "../core/store.js";
@@ -272,7 +272,7 @@ export function mount(el, ctx = {}) {
   });
   left.appendChild(legend(["data"])).querySelector("span").innerHTML = "<b>データ</b> … 生徒1人分の通学時間（1つの値）。横の位置が値。ドラッグで値を変えられる（タップで選んで「◀ −1」「＋1 ▶」や ← → キーでも動く）";
   const lg2 = document.createElement("div"); lg2.className = "legend"; lg2.innerHTML = `<div class="lg"><svg width="28" height="20" viewBox="0 0 28 20"><path d="M14 2 l-10 16 h20z" fill="var(--accent)"/></svg><span><b>▲ 平均値</b> … 数直線を板と見たとき、つり合う支点の位置（偏差の合計が0になる点）</span></div>`; left.appendChild(lg2);
-  note(left, "点は「重さが同じおもり」、平均値は「つり合う支点」として描いています（偏差の合計が0になる位置＝つり合いの位置、という意味で正確な対応です）。分散は情報Ⅰの教科書どおり <b>偏差の二乗の和 ÷ データの個数 n</b>（表計算の VAR.P / STDEV.P、Googleスプレッドシートでは VARP / STDEVP）。標本から母集団を推定するときに使う n−1 で割る値（VAR.S / STDEV.S）とは別物です。");
+  note(left, "点は「重さが同じおもり」、平均値は「つり合う支点」として描いています（偏差の合計が0になる位置＝つり合いの位置、という意味で正確な対応です）。分散は情報Ⅰの教科書どおり <b>偏差の二乗の和 ÷ データの個数 n</b>（表計算の VAR.P / STDEV.P、Google スプレッドシートなら VARP / STDEVP）。標本から母集団を推定するときに使う n−1 で割る値（VAR.S / STDEV.S）とは別物です。");
   right.appendChild(nums);
 
   // ---- learning cycle ----

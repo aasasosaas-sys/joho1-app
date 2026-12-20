@@ -96,7 +96,7 @@ export function mount(el, ctx = {}) {
   function buildSteps() {
     SC = scenario(); const S = SC, steps = []; let s = { ...S0, log: [] };
     const push = (label, ns, line, anim) => { const z = { ...s, say: null, ...ns, log: line ? [...s.log, line] : s.log }; steps.push({ label, run: async () => { if (anim) await anim(); render(z, S); if (z.verdict) record(S); }, snap: () => { render(z, S); if (z.verdict) record(S); } }); s = z; };
-    if (S.M !== "plain") push("Aさん：文をハッシュ関数に入れてハッシュ値を求める", { hashA: true }, `Aさん：「${esc(S.m0)}」→ ハッシュ値 <b class="mono">${S.h0}</b>`);
+    if (S.M !== "plain") push("Aさん：文をハッシュ関数で変換してハッシュ値を得る", { hashA: true }, `Aさん：「${esc(S.m0)}」→ ハッシュ値 <b class="mono">${S.h0}</b>`);
     if (S.M === "sign") push("Aさん：ハッシュ値をAの秘密鍵で変換 → デジタル署名", { signA: true }, `Aさん：ハッシュ値（おもちゃ用に ${hnum(S.h0)}）を<b>Aの秘密鍵</b>で変換 → 署名 <b class="mono">${S.sig0}</b>`);
     push(`パケが「${S.M === "plain" ? "文" : S.M === "hash" ? "文＋ハッシュ値" : "文＋署名"}」を運ぶ`, { sent: true, pk: "mid" }, null, () => { render({ ...s, sent: true }, S); return pk.move(PX.mid, LY, 700, stage); });
     const say = S.A === "none" ? `中身は読める…「${short(S.m0, 7)}」` : S.A === "spoof" ? "Aのふりをしてやる" : "書き換えてやる";

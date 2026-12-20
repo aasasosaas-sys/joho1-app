@@ -320,7 +320,7 @@ export function mount(el, ctx = {}) {
     await ask(flow, { simId: meta.id, type: "apply", q: "同じ変換表を使う。乱数 r = 0.75 が出たとき、到着間隔は何分？（境界に注意）",
       choices: ["2分", "3分", "4分", "5分"], answer: 2,
       why: "3分の範囲は 0.50 ≦ r ＜ 0.75。0.75 は含まれないので、次の 0.75 ≦ r ＜ 0.90 → 4分。累積相対度数の「未満」の境界に注意。", k: ["k-random-to-interval"] });
-    await ask(flow, { simId: meta.id, type: "apply", q: "このレジ待ちのシミュレーションの分類として最も適切なのは？",
+    await ask(flow, { simId: meta.id, type: "apply", q: "このレジ待ちのシミュレーションは、どの種類に当てはまる？",
       choices: ["連続型シミュレーション（時間とともに連続的に変わる量を式で計算）", "離散型シミュレーション（確率的に起こる出来事を扱う）", "物理シミュレーション（模型を使う）", "静的モデル（時間の影響がない）"], answer: 1,
       why: "客の到着のように、確率的に発生する出来事を順に処理するのは離散型シミュレーション（待ち行列型モデル）。到着間隔に乱数を使うので確率的モデルでもある。", k: ["k-sim-discrete", "k-model-stochastic"] });
     cyc.set(8); simEvent(meta.id, "done");

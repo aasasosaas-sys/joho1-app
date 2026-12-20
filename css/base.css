@@ -42,7 +42,7 @@ main{min-width:0;padding:22px clamp(14px,3vw,40px) 90px;max-width:1180px}
   .side{display:none}
   .side.open{display:block;position:fixed;inset:0 25% 0 0;z-index:50;height:100%;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}
   main{padding:14px 12px 96px}
-  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding:4px 0 calc(4px + env(safe-area-inset-bottom))}
+  .tabbar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding:4px 0 calc(4px + env(safe-area-inset-bottom))}
   .tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--ink2);text-decoration:none;background:none;border:0;padding:4px 0;min-height:48px;justify-content:center}
   .tabbar a[aria-current="page"]{color:var(--accent);font-weight:700}
   .tabbar .ic{font-size:19px;line-height:1.1}
@@ -391,3 +391,16 @@ body.hud-on .sheet-mode>.cycle{margin-right:100px}
 :root[data-theme="light"] .g-play{background:var(--bg);min-height:100vh}
 @media (prefers-color-scheme: light){ :root:not([data-theme="dark"]) .g-play{background:var(--bg);min-height:100vh} }
 body:has(.sheet-mode) .ms-chip{display:none!important}
+
+/* 解答解説 */
+.ex .ex-ans{font-size:1.02rem;margin:4px 0 6px}
+.ex-sec{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);line-height:1.75}
+.ex-h{font-size:12.5px;font-weight:700;color:var(--accent);letter-spacing:.04em;margin-bottom:4px}
+.ex-detail table{margin:6px 0}
+.ex-choices{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.ex-choices li{display:flex;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface2)}
+.ex-choices li.ok{background:var(--ok-soft)} .ex-choices li.ng{background:var(--ng-soft)}
+.ex-mk{font-weight:800;min-width:1.2em} li.ok .ex-mk{color:var(--ok)} li.ng .ex-mk,.ex-choices li .ex-mk{color:var(--ink2)} li.ok .ex-mk{color:var(--ok)}
+.ex-note{font-size:13.5px;color:var(--ink2);margin-top:3px;line-height:1.65}
+.ex-you{font-size:12.5px;color:var(--ng);font-weight:700}
+.ex-kn{margin:6px 0 10px} .ex-steps{padding-left:1.3em;margin:8px 0 0} .ex-steps li{margin:8px 0}

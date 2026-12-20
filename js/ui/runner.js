@@ -76,17 +76,50 @@ export function runOne(el, q, ctx = {}) {
       // 根拠説明チェック（正誤に関係なく。説明できるかを測る）
       let explainOk = null;
       if (q.why && q.why.choices) explainOk = await askWhy(ex, q.why);
-      ex.insertAdjacentHTML("beforeend", `<div class="panel"><div class="eyebrow">解説</div>${q.explain || ""}${q.sim ? `<p><a class="btn sm ghost" href="#/sim/${q.sim}">体験で確かめる</a></p>` : ""}</div>`);
+      ex.insertAdjacentHTML("beforeend", await explainHTML(q, picked, ok));
       // 診断：誤答 / 自信なしの正解 / 根拠説明ミス
       let cause = null;
       const needDiag = !ok || conf !== "sure" || explainOk === false;
       if (needDiag) cause = await diagnose(ex, q, { ok, conf, explainOk, trap, ms });
+      if (q.steps && q.steps.length) ex.insertAdjacentHTML("beforeend", stepsHTML(q, needDiag));
       const a = addAttempt({ q: q.id, k: q.k || [], s: q.skill || [], ok, conf, ms, limit: q.time || null, hints, explainOk, pattern: q.pattern || 0, cause, picked });
       ex.insertAdjacentHTML("beforeend", `<div class="row" style="margin-top:14px"><button class="btn" id="nx">次へ</button></div>`);
       ex.querySelector("#nx").onclick = () => resolve({ q: q.id, ok, conf, ms, cause, explainOk, attempt: a });
       ex.querySelector("#nx").focus();
     }
   });
+}
+
+// ---- 解答解説（正解・解説・詳しい解説・選択肢ごとの検討・関連知識） ----
+let KN = null;
+async function nodesOf(ids) {
+  try {
+    if (!KN) { const [{ NODES }, { canon }] = await Promise.all([import("../../data/knowledge.js"), import("../core/kcanon.js")]); const by = new Map(NODES.map(n => [n.id, n])); KN = { by, canon }; }
+    return [...new Set((ids || []).map(KN.canon))].map(id => KN.by.get(id)).filter(n => n && n.def).slice(0, 3);
+  } catch { return []; }
+}
+async function explainHTML(q, picked, ok) {
+  const isNum = q.format === "number";
+  const right = isNum ? `${esc(q.answer)}${esc(q.unit || "")}` : `${mark(q.answer)} ${q.choices[q.answer]}`;
+  const yours = isNum ? `${esc(picked)}${esc(q.unit || "")}` : `${mark(picked)} ${q.choices[picked]}`;
+  const note = j => (q.choiceNotes && q.choiceNotes[j]) || (q.traps && q.traps[mark(+j)] && q.traps[mark(+j)].note) || "";
+  const choices = isNum ? "" : `<div class="ex-sec"><div class="ex-h">選択肢ごとの検討</div><ul class="ex-choices">${q.choices.map((c, j) => {
+    const n = note(j), r = j === q.answer;
+    return `<li class="${r ? "ok" : j === picked ? "ng" : ""}"><span class="ex-mk">${r ? "○" : "×"}</span><div><b>${mark(j)}</b> ${c}${n ? `<div class="ex-note">${n}</div>` : r ? "" : ""}${j === picked && !r ? `<div class="ex-you">← あなたの答え</div>` : ""}</div></li>`;
+  }).join("")}</ul></div>`;
+  const ns = await nodesOf(q.k);
+  const rel = ns.length ? `<div class="ex-sec"><div class="ex-h">関連する知識</div>${ns.map(n => `<div class="ex-kn"><b>${esc(n.title)}</b>：${esc(n.def)}<div class="row" style="gap:6px;margin-top:4px"><a class="btn sm ghost" href="#/search/${encodeURIComponent(n.title)}">詳しく調べる</a><a class="btn sm plain" href="#/practice/k/${n.id}">この知識の問題</a></div></div>`).join("")}</div>` : "";
+  return `<div class="panel ex">
+    <div class="eyebrow">解答解説</div>
+    <div class="ex-ans"><span class="tag ok">正解</span> ${right}${!ok ? `<div class="ex-you" style="margin-top:4px">あなたの答え：${yours}</div>` : ""}</div>
+    <div class="ex-sec"><div class="ex-h">ポイント</div>${q.explain || ""}</div>
+    ${q.detail ? `<div class="ex-sec"><div class="ex-h">くわしい解説</div><div class="ex-detail">${q.detail}</div></div>` : ""}
+    ${choices}${rel}
+    ${q.sim ? `<p style="margin:10px 0 0"><a class="btn sm ghost" href="#/sim/${q.sim}">体験で確かめる</a></p>` : ""}
+  </div>`;
+}
+function stepsHTML(q, diagShown) {
+  return `<details class="panel ex" ${diagShown ? "" : "open"}><summary><b>正解までの考え方（段階ごと）</b></summary><ol class="ex-steps">${q.steps.map(st => `<li><div>${st.q}</div><div class="ex-note">→ <b>${st.choices[st.answer]}</b>${st.why ? "。" + st.why : ""}</div>${st.fix ? `<div class="ex-note">コツ：${st.fix}</div>` : ""}</li>`).join("")}</ol></details>`;
 }
 
 function askWhy(host, why) {
